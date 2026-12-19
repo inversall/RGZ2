@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='rgz/rgz.css') }}">
+{% endblock %}
+
+{% block script %}
+    <script src="{{ url_for('static', filename='rgz/main.js') }}"></script>
+{% endblock %}
+
+{% block main %}
+    <header class="site-header">
+        <div class="container header-inner">
+          <div class="brand" onclick="showView('catalog')" role="button" tabindex="0">
+            <div class="brand-mark" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 10.5L12 4L20 10.5V20H4V10.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M9 20V13H15V20" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div>
+              <div class="brand-name">МебельМаркет</div>
+              <div class="brand-tag">мебель для дома</div>
+            </div>
+          </div>
+
+          <nav class="header-nav">
+            <button class="nav-btn active" onclick="showView('catalog')" id="nav-catalog">Каталог</button>
+            <button class="nav-btn" onclick="showView('cart')" id="nav-cart">
+              Корзина
+              <span class="cart-badge" id="cartBadge">0</span>
+            </button>
+            <button class="nav-btn" onclick="showView('orders')" id="nav-orders">Мои заказы</button>
+          </nav>
+
+          <div class="header-actions">
+            <div class="user-pill" id="userPill">
+              <span class="user-pill-dot"></span>
+              <span id="userPillText">Гость</span>
+            </div>
+            <button class="btn btn-ghost" id="btnLoginOpen" onclick="openAuthModal('login')">Войти</button>
+            <button class="btn btn-primary" id="btnRegisterOpen" onclick="openAuthModal('register')">Регистрация</button>
+            <button class="btn btn-ghost hidden" id="btnLogout" onclick="logout()">Выйти</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="container main-content">
+        <!-- Hero -->
+        <section class="hero" id="heroSection">
+          <div class="hero-copy">
+            <p class="eyebrow">Онлайн-магазин мебели</p>
+            <h1>Создайте дом, <span class="accent">в который хочется возвращаться</span></h1>
+            <p class="hero-lead">Диваны, кресла, столы и многое другое — выберите мебель, которая подходит именно вам. Добавляйте в корзину и оформляйте покупку в пару кликов.</p>
+            <div class="hero-stats">
+              <div class="stat"><span class="stat-num">{{ products_count }}</span><span class="stat-label">товаров</span></div>
+              <div class="stat"><span class="stat-num">{{ categories_count }}</span><span class="stat-label">категорий</span></div>
+              <div class="stat"><span class="stat-num">1</span><span class="stat-label">клик до корзины</span></div>
+            </div>
+          </div>
+          <div class="hero-visual">
+            <div class="hero-card">
+              <img src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=900&q=80&auto=format&fit=crop" alt="Интерьер гостиной" class="hero-img">
+              <div class="hero-card-note">
+                <span class="note-title">Комфорт начинается с деталей</span>
+                <span class="note-sub">подберите свою идеальную мебель</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Catalog view -->
+        <section id="view-catalog" class="view">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Каталог</p>
+              <h2>Наша мебель</h2>
+            </div>
+            <div class="catalog-controls">
+              <label class="search-wrap">
+                <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.6"/><path d="M20 20L16.5 16.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                <input type="text" id="searchInput" class="input search-input" oninput="renderProducts()" placeholder="Поиск по названию..." />
+              </label>
+              <select id="categoryFilter" class="input select-input" onchange="renderProducts()">
+                <option value="all">Все категории</option>
+              </select>
+            </div>
+          </div>
+          <div id="productsGrid" class="products-grid">
+            <!-- products rendered by JS -->
+          </div>
+          <p id="productsEmpty" class="empty-note hidden">Ничего не найдено. Попробуйте изменить запрос.</p>
+        </section>
+
+        <!-- Cart view -->
+        <section id="view-cart" class="view hidden">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Покупки</p>
+              <h2>Корзина</h2>
+            </div>
+            <button class="btn btn-ghost" onclick="clearCart()">Очистить корзину</button>
+          </div>
+
+          <div id="cartGuestNote" class="notice notice-warn hidden">
+            <strong>Корзина доступна только авторизованным пользователям.</strong>
+            <p>Войдите или зарегистрируйтесь, чтобы добавлять товары и оформлять покупку.</p>
+            <button class="btn btn-primary btn-sm" onclick="openAuthModal('login')">Войти</button>
+          </div>
+
+          <div class="cart-layout" id="cartLayout">
+            <div class="cart-items" id="cartItems">
+              <!-- cart items -->
+            </div>
+            <aside class="cart-summary" id="cartSummary">
+              <h3>Итого</h3>
+              <div class="summary-row">
+                <span>Товаров</span>
+                <span id="summaryCount">0</span>
+              </div>
+              <div class="summary-row summary-total">
+                <span>Сумма</span>
+                <span id="summaryTotal">0 ₽</span>
+              </div>
+              <button class="btn btn-primary btn-block" onclick="checkout()">Оформить покупку</button>
+              <p class="summary-hint">После оформления покупки товары исчезнут из корзины.</p>
+            </aside>
+          </div>
+          <p id="cartEmpty" class="empty-note hidden">Ваша корзина пуста. <button class="link-btn" onclick="showView('catalog')">Перейти в каталог</button></p>
+        </section>
+
+        <!-- Orders view -->
+        <section id="view-orders" class="view hidden">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">История</p>
+              <h2>Мои заказы</h2>
+            </div>
+          </div>
+          <div id="ordersGuestNote" class="notice notice-warn hidden">
+            <strong>История заказов доступна после входа.</strong>
+            <p>Войдите, чтобы видеть свои покупки.</p>
+          </div>
+          <div id="ordersList" class="orders-list"></div>
+          <p id="ordersEmpty" class="empty-note hidden">У вас пока нет заказов.</p>
+        </section>
+
+        <!-- Account panel (for logged in) -->
+        <section class="account-panel" id="accountPanel">
+          <div class="account-panel-inner">
+            <div>
+              <p class="eyebrow">Аккаунт</p>
+              <h3 id="accountName">Гость</h3>
+              <p class="account-meta" id="accountMeta">Войдите, чтобы добавлять товары в корзину и оформлять покупки.</p>
+            </div>
+            <div class="account-actions" id="accountActions">
+              <button class="btn btn-danger-soft hidden" id="btnDeleteAccount" onclick="deleteAccount()">Удалить аккаунт</button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <div class="container footer-inner">
+          <div class="footer-brand">
+            <span class="brand-name">МебельМаркет</span>
+            <span class="footer-year">© 2026</span>
+          </div>
+          <div class="footer-student">
+            <span class="footer-label">Студент:</span>
+            <span class="footer-value">{{ fio }}</span>
+            <span class="footer-sep">•</span>
+            <span class="footer-label">Группа:</span>
+            <span class="footer-value">{{ group }}</span>
+          </div>
+        </div>
+      </footer>
+
+      <!-- Auth modal -->
+      <div class="modal-overlay hidden" id="authModal" onclick="closeAuthModalByOverlay(event)">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+          <button class="modal-close" onclick="closeAuthModal()" aria-label="Закрыть">&times;</button>
+          <div class="modal-tabs">
+            <button class="modal-tab active" onclick="setAuthTab('login')" id="tabLogin">Вход</button>
+            <button class="modal-tab" onclick="setAuthTab('register')" id="tabRegister">Регистрация</button>
+          </div>
+
+          <form id="loginForm" class="auth-form" onsubmit="sendLogin(event)" novalidate>
+            <h2 id="authModalTitle">Вход в аккаунт</h2>
+            <p class="modal-sub">Введите логин и пароль, чтобы продолжить покупки.</p>
+            <label class="field">
+              <span>Логин</span>
+              <input type="text" class="input" id="loginLogin" autocomplete="username" maxlength="32" placeholder="например, ivanov" />
+              <small class="field-hint">Латиница, цифры, . _ - (3-32 символа)</small>
+            </label>
+            <label class="field">
+              <span>Пароль</span>
+              <input type="password" class="input" id="loginPassword" autocomplete="current-password" maxlength="64" placeholder="Ваш пароль" />
+            </label>
+            <div class="form-error" id="loginError"></div>
+            <button type="submit" class="btn btn-primary btn-block">Войти</button>
+          </form>
+
+          <form id="registerForm" class="auth-form hidden" onsubmit="sendRegister(event)" novalidate>
+            <h2>Регистрация</h2>
+            <p class="modal-sub">Создайте аккаунт, чтобы добавлять товары в корзину.</p>
+            <label class="field">
+              <span>Имя (как отображать)</span>
+              <input type="text" class="input" id="regFullName" autocomplete="name" maxlength="80" placeholder="Иван Иванов" />
+              <small class="field-hint">2-80 символов</small>
+            </label>
+            <label class="field">
+              <span>Логин</span>
+              <input type="text" class="input" id="regLogin" autocomplete="username" maxlength="32" placeholder="например, ivanov" />
+              <small class="field-hint">Латиница, цифры, . _ - (3-32 символа)</small>
+            </label>
+            <label class="field">
+              <span>Пароль</span>
+              <input type="password" class="input" id="regPassword" autocomplete="new-password" maxlength="64" placeholder="Минимум 6 символов" />
+              <small class="field-hint">Латиница, цифры и знаки препинания (6-64)</small>
+            </label>
+            <label class="field">
+              <span>Повторите пароль</span>
+              <input type="password" class="input" id="regPassword2" autocomplete="new-password" maxlength="64" placeholder="Ещё раз пароль" />
+            </label>
+            <div class="form-error" id="registerError"></div>
+            <button type="submit" class="btn btn-primary btn-block">Создать аккаунт</button>
+          </form>
+        </div>
+      </div>
+
+  
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        init();
+    </script>
+{% endblock %}
